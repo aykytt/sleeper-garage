@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sleeper Garage - Master v10.2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --zinc-950: #09090b; --cyan: #22d3ee; }
+        body { font-family: 'Outfit', sans-serif; background-color: var(--zinc-950); color: #fafafa; min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        .card { background: #18181b; border: 1px solid #27272a; border-radius: 2rem; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 100; align-items: center; justify-content: center; padding: 1.5rem; }
+        .tork-rail { background: linear-gradient(90deg, #ef4444 0%, #ef4444 35%, #22c55e 35%, #22c55e 65%, #ef4444 65%, #ef4444 100%); }
+        .progress-smooth { transition: width 0.1s linear; }
+        @keyframes shine { 0% { filter: brightness(1); } 50% { filter: brightness(1.7) drop-shadow(0 0 10px #22d3ee); } 100% { filter: brightness(1.2); } }
+        .part-complete { animation: shine 1s ease-in-out forwards; }
+        .btn-press:active { transform: scale(0.96); }
+        .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem); }
+    </style>
+</head>
+<body class="p-6">
+
+    <header class="flex justify-between items-center mb-4">
+        <div>
+            <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-none mb-1">Kasa</p>
+            <p id="money" class="text-2xl font-black text-green-400 tracking-tighter leading-none">$0</p>
+        </div>
+        <div class="text-right">
+            <p id="lvl-info" class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Level 01</p>
+            <div class="w-24 h-1 bg-zinc-900 rounded-full mt-2 overflow-hidden border border-zinc-800">
+                <div id="xp-bar" class="h-full bg-cyan-400 transition-all duration-1000" style="width: 5%"></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col justify-between">
+        <div id="brief-card" class="card p-6 border-l-4 border-cyan-500 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="persona-icon" class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-xl">👔</div>
+                <div>
+                    <h2 id="car-name" class="text-lg font-black italic uppercase tracking-tighter leading-none">Wolfsburg G7</h2>
+                    <p id="task-name" class="text-[9px] text-zinc-500 uppercase font-bold mt-1 tracking-widest italic">Hava Filtresi</p>
+                </div>
+            </div>
+            <p id="brief-text" class="text-sm text-zinc-300 leading-relaxed font-medium italic"></p>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center gap-8 py-8">
+            <div id="tork-ui" class="w-full max-w-[300px] hidden">
+                <div class="flex justify-between text-[10px] font-bold uppercase text-zinc-500 mb-2">
+                    <span>Gevşek</span> <span class="text-green-500 font-black">İdeal Tork</span> <span>Sıkı</span>
+                </div>
+                <div class="relative w-full h-8 tork-rail rounded-xl border-4 border-zinc-900 overflow-hidden shadow-inner">
+                    <div id="tork-pointer" class="absolute top-0 w-1.5 h-full bg-white shadow-[0_0_15px_#fff]" style="left: 50%;"></div>
+                </div>
+            </div>
+
+            <div id="action-trigger" 
+                 onmousedown="handleInteraction(event)" 
+                 ontouchstart="handleInteraction(event)" 
+                 class="w-52 h-52 card flex flex-col items-center justify-center relative shadow-[inset_0_0_50px_rgba(0,0,0,0.8)] active:bg-zinc-900 transition-all cursor-pointer border border-zinc-800">
+                <span id="part-icon" class="text-7xl grayscale opacity-30 transition-all duration-700">📦</span>
+                <div id="hint" class="absolute -bottom-4 bg-white text-black text-[9px] font-black px-6 py-2 rounded-full uppercase italic animate-bounce shadow-xl">Dokun</div>
+            </div>
+
+            <div class="w-full max-w-[280px]">
+                <div class="flex justify-between text-[10px] font-bold text-zinc-500 uppercase mb-3">
+                    <span id="status-label" class="tracking-widest italic font-bold text-zinc-500">Hazır</span>
+                    <span id="perc">0%</span>
+                </div>
+                <div class="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+                    <div id="prog-bar" class="h-full bg-cyan-400 w-0 progress-smooth shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="safe-bottom text-center">
+            <p class="text-[9px] text-zinc-700 font-bold uppercase tracking-widest italic">Teknik standartlara uygun müdahale</p>
+        </footer>
+    </main>
+
+    <div id="success-modal" class="modal">
+        <div class="card p-10 w-full max-w-sm border-2 border-cyan-500/30">
+            <h3 class="text-2xl font-black italic uppercase tracking-tighter text-center mb-6">Servis Özeti</h3>
+            <div class="bg-zinc-950 p-6 rounded-3xl mb-8 space-y-4 border border-zinc-900">
+                <div id="summary-list" class="text-[10px] text-zinc-400 font-black uppercase tracking-widest leading-relaxed">
+                    </div>
+                <hr class="border-zinc-800">
+                <p id="cust-feedback" class="text-sm italic text-zinc-200 font-medium leading-relaxed"></p>
+            </div>
+            <div class="flex justify-between items-center mb-4 px-2">
+                <div>
+                    <span class="text-[9px] text-zinc-500 uppercase font-black">Hizmet Bedeli</span>
+                    <p id="payout" class="text-2xl font-black text-green-400 tracking-tighter"></p>
+                </div>
+                <button onclick="confirmNext()" class="px-8 py-5 bg-cyan-500 text-zinc-950 font-black rounded-2xl text-[10px] uppercase tracking-widest btn-press shadow-lg shadow-cyan-500/20">Devam Et</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="fail-modal" class="modal">
+        <div class="card p-8 w-full max-w-xs text-center border-2 border-red-500/50">
+            <span class="text-5xl mb-4 block">🔧</span>
+            <h3 class="text-xl font-black text-red-500 italic uppercase mb-2">Tork Hatası</h3>
+            <p id="fail-msg" class="text-zinc-400 text-[10px] mb-8 font-bold uppercase tracking-widest italic">Hatalı Sıkma Yapıldı!</p>
+            <button onclick="fixWithRustem()" class="w-full py-4 bg-white text-black font-black rounded-xl text-[10px] uppercase mb-3 btn-press">Rüstem Usta Desteği</button>
+            <button onclick="location.reload()" class="w-full py-4 bg-zinc-800 text-zinc-500 font-black rounded-xl text-[10px] uppercase">Tekrar Dene</button>
+        </div>
+    </div>
+
+    <script>
+        let balance = 0; let lvlIdx = 0; let progress = 0; let isBusy = false;
+        let torkPos = 50; let torkDir = 1; let torkReq;
+
+        const db = [
+            { car: "Wolfsburg G7", task: "Hava Filtresi", icon: "📦", pay: 55, type: "TAP", persona: "👔", brief: "İyi çalışmalar, motor performansında verimsizlik var. Filtreyi yenileyelim.", feedback: "Teşekkürler, teknik destek yerindeydi. İyi mesailer." },
+            { car: "C-Lio Prime", task: "Yağ Filtresi", icon: "⭕", pay: 70, type: "TAP", persona: "🧔", brief: "Selamlar, periyodik bakım zamanı geldi. Yağ filtresini değiştirebilir miyiz?", feedback: "Elinize sağlık, teknik açıdan içim rahatladı. Görüşmek üzere." },
+            { car: "Turin Sedan", task: "Yağ Tahliyesi", icon: "🥣", pay: 110, type: "TAP", persona: "🏖️", brief: "Yarın uzun yola çıkacağım, aracın sıvı kontrollerini yapalım.", feedback: "Çok sağolun, hayırlı işler. Dönüşte bir ihtiyacınız olursa arayın." },
+            { car: "Munich 46", task: "Buji Montajı", icon: "🔌", pay: 140, type: "TORK", persona: "👔", brief: "Ateşleme sistemini düzenlemek için bujileri ideal torkla sıkalım.", feedback: "Motorun çalışması şimdi daha dengeli. Teşekkür ederim." },
+            { car: "Tokyo V-Tec", task: "Kapak Montajı", icon: "⚙️", pay: 160, type: "TORK", persona: "🎧", brief: "Üst kapak vidalarını ideal torkla sabitleyelim, sızdırmazlık önemli.", feedback: "Temiz işçilik. Hafta sonu biz de sahada olacağız, bekleriz." },
+            { car: "Falcon SLX", task: "Distribütör", icon: "⚡", pay: 80, type: "SCRIPTED_FAIL", persona: "🧔", brief: "Distribütör kapağını kontrol edelim, araç bazen tekliyor gibi.", feedback: "Ufak bir aksilik oldu ama çözüm hızlıydı. Teşekkürler." },
+            { car: "Fjord Van-T", task: "Yakıt Filtresi", icon: "⛽", pay: 120, type: "TORK", persona: "🚚", brief: "Dizel yakıt filtresini değiştirelim, sevkiyat öncesi sorun çıkmasın.", feedback: "Zamanında yetişti, teşekkürler. Yola çıkıyorum." },
+            { car: "Seoul i-20", task: "Fren Balatası", icon: "🛑", pay: 95, type: "TAP", persona: "👔", brief: "Fren yaparken metalik bir ses geliyor, balataları yenileyebilir misiniz?", feedback: "Ses tamamen kesildi, teknik destek için sağolun." },
+            { car: "Legend 2JZ", task: "Türbin Kelepçe", icon: "🐌", pay: 600, type: "TORK", persona: "🎧", brief: "Turbo basıncını korumak için kelepçeleri hassas bir şekilde sıkalım.", feedback: "Basınç değerleri şimdi ideal. Ellerinize sağlık." },
+            { car: "Ingolstadt S3", task: "Haldex Bakımı", icon: "💧", pay: 250, type: "TORK", persona: "👔", brief: "Dört çeker sisteminin hidrolik servisini ve filtre değişimini yapalım.", feedback: "Quattro bakımı tamamlandı, teknik rapor için teşekkürler." }
+        ];
+
+        function loadLevel() {
+            const data = db[lvlIdx];
+            isBusy = false; // Seviye başında bayrağı zorla indir
+            
+            document.getElementById('lvl-info').innerText = `Level 0${lvlIdx + 1}`;
+            document.getElementById('car-name').innerText = data.car;
+            document.getElementById('task-name').innerText = data.task;
+            document.getElementById('persona-icon').innerText = data.persona;
+            document.getElementById('brief-text').innerText = `"${data.brief}"`;
+            document.getElementById('part-icon').innerText = data.icon;
+            document.getElementById('part-icon').className = "text-8xl grayscale opacity-30 transition-all duration-700";
+            document.getElementById('status-label').innerText = "HAZIR";
+            document.getElementById('status-label').classList.remove('text-cyan-400', 'animate-pulse');
+            document.getElementById('tork-ui').classList.toggle('hidden', data.type !== "TORK");
+            document.getElementById('hint').innerText = data.type === "TORK" ? "TORKLA" : "DOKUN";
+            
+            progress = 0; updateUI();
+
+            if(data.type === "TORK") {
+                torkPos = 50; 
+                torkDir = 1;
+                cancelAnimationFrame(torkReq);
+                setTimeout(moveTork, 100); // 100ms gecikme ile döngüyü zorla başlat
+            }
+        }
+
+        function moveTork() {
+            if (!isBusy && db[lvlIdx].type === "TORK") {
+                torkPos += (1.4 * torkDir);
+                if (torkPos >= 95 || torkPos <= 5) torkDir *= -1;
+                document.getElementById('tork-pointer').style.left = torkPos + "%";
+                torkReq = requestAnimationFrame(moveTork);
+            }
+        }
+
+        function handleInteraction(e) {
+            if (e) e.preventDefault();
+            if (isBusy) return;
+            const data = db[lvlIdx];
+
+            if (data.type === "TORK") {
+                cancelAnimationFrame(torkReq);
+                // Hassas Kontrol
+                if (torkPos >= 30 && torkPos <= 70) {
+                    startExecution();
+                } else {
+                    document.getElementById('fail-modal').style.display = 'flex';
+                }
+            } else if (data.type === "SCRIPTED_FAIL") {
+                document.getElementById('fail-msg').innerText = "Rüstem Usta bu seferlik esnaf desteği sağlıyor!";
+                document.getElementById('fail-modal').style.display = 'flex';
+            } else {
+                startExecution();
+            }
+        }
+
+        function startExecution() {
+            isBusy = true;
+            document.getElementById('status-label').innerText = "UYGULANIYOR...";
+            let int = setInterval(() => {
+                if(progress < 100) {
+                    progress += 1.3; updateUI();
+                    if(progress >= 100) { clearInterval(int); finalizeStep(); }
+                }
+            }, 65);
+        }
+
+        function finalizeStep() {
+            document.getElementById('status-label').innerText = "KONTROL EDİLİYOR...";
+            document.getElementById('status-label').classList.add('animate-pulse', 'text-cyan-400');
+            document.getElementById('part-icon').classList.remove('grayscale', 'opacity-30');
+            document.getElementById('part-icon').classList.add('part-complete');
+            setTimeout(() => { showSuccess(); }, 1800);
+        }
+
+        function showSuccess() {
+            const data = db[lvlIdx];
+            document.getElementById('summary-list').innerHTML = `• ${data.task} Montajı OK<br>• Teknik Standartlar Onaylandı<br>• Sızdırmazlık Testi OK`;
+            document.getElementById('cust-feedback').innerText = data.feedback;
+            document.getElementById('payout').innerText = `+$${data.pay}`;
+            document.getElementById('success-modal').style.display = 'flex';
+        }
+
+        function fixWithRustem() { document.getElementById('fail-modal').style.display = 'none'; isBusy = false; startExecution(); }
+
+        function confirmNext() {
+            balance += db[lvlIdx].pay;
+            document.getElementById('money').innerText = `$${balance}`;
+            document.getElementById('xp-bar').style.width = ((lvlIdx + 1) * 10) + "%";
+            document.getElementById('success-modal').style.display = 'none';
+            lvlIdx++;
+            if(lvlIdx < db.length) loadLevel(); else location.reload();
+        }
+
+        function updateUI() {
+            document.getElementById('prog-bar').style.width = progress + "%";
+            document.getElementById('perc').innerText = Math.floor(progress) + "%";
+        }
+
+        loadLevel();
+    </script>
+</body>
+</html>
